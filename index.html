@@ -179,7 +179,23 @@ body{
   :root{--rule:currentColor}
   .stops-wrap::before{opacity:1}
 }
-/* 展開／收合動效（印刷揭露）由程式控制，見下方 animateToggle；減少動態時不播放 */
+/* 展開／收合：版面轉場（View Transitions）＋內容淡入，只在點擊時播放（0.8 倍速） */
+.footer{view-transition-name:footer}
+::view-transition-group(*){animation-duration:.325s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+::view-transition-group(.tile){overflow:clip}
+/* 只有被點的那張卡片淡入淡出，其他卡片只是平滑移位 */
+::view-transition-old(.toggled){animation:vt-out .15s ease-out both}
+::view-transition-new(.toggled){animation:vt-in .25s .075s ease-out both}
+::view-transition-old(.tile),::view-transition-new(.tile){height:100%;object-fit:none;object-position:top}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0}}
+/* 不支援版面轉場的瀏覽器：只淡入展開的內容 */
+.tile.opening .body,.tile.opening .upcoming{animation:fade-in .275s ease-out both}
+@keyframes fade-in{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){
+  .tile{transition:none}
+  .tile.opening .body,.tile.opening .upcoming{animation:none}
+}
 </style>
 </head>
 <body>
@@ -305,44 +321,18 @@ function tileHTML(route, c, collapsed) {
     ${upcoming}`;
 }
 
+let opening = null, toggled = null;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-/* 印刷揭露：卡片從原本高度長到新高度（200ms），其他卡片同步移位，
-   展開時內容由上往下顯現。做法是 FLIP：記錄重畫前的位置，重畫後再動回來。 */
-const MOTION = { dur: 200, ease: 'cubic-bezier(.3,.7,.1,1)', wipeEase: 'cubic-bezier(.4,0,.2,1)' };
-function animateToggle(id, render) {
-  if (reduceMotion.matches || !Element.prototype.animate) { render(); return; }
-  const grid = document.getElementById('bus-tiles'), footer = document.querySelector('.footer');
-  const before = new Map([...grid.querySelectorAll('.tile')].map(t => [t.dataset.id, t.getBoundingClientRect()]));
-  const footTop = footer.getBoundingClientRect().top;
-  render();
-  const opt = { duration: MOTION.dur, easing: MOTION.ease };
-  // 先量完所有新位置，再開始動畫（動畫一開始就會改變版面）
-  const after = [...grid.querySelectorAll('.tile')].map(t => [t, t.getBoundingClientRect()]);
-  const footNew = footer.getBoundingClientRect().top;
-  after.forEach(([t, b]) => {
-    const a = before.get(t.dataset.id); if (!a) return;
-    const dy = a.top - b.top;
-    if (t.dataset.id === id) {
-      t.style.overflow = 'clip';
-      t.animate([{ height: a.height + 'px', transform: `translateY(${dy}px)` }, { height: b.height + 'px', transform: 'none' }], opt)
-        .finished.finally(() => { t.style.overflow = ''; });
-      if (!t.classList.contains('collapsed')) {
-        t.querySelectorAll('.body, .upcoming').forEach(el => el.animate(
-          [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-          { duration: MOTION.dur * 1.1, easing: MOTION.wipeEase, fill: 'backwards' }));
-      }
-    } else if (dy) {
-      t.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opt);
-    }
-  });
-  const fdy = footTop - footNew;
-  if (fdy) footer.animate([{ transform: `translateY(${fdy}px)` }, { transform: 'none' }], opt);
-}
-
 function toggleTile(id) {
   userManualStates[id] = !lastCollapsed[id];
-  animateToggle(id, () => updateApp(id));
+  toggled = id;
+  const render = () => { opening = userManualStates[id] ? null : id; updateApp(id); opening = null; };
+  if (document.startViewTransition && !reduceMotion.matches) {
+    document.startViewTransition(render).finished.finally(() => { toggled = null; });
+  } else {
+    render();
+    toggled = null;
+  }
 }
 
 function updateApp(focusId) {
@@ -369,7 +359,9 @@ function updateApp(focusId) {
     lastCollapsed[route.id] = collapsed;
 
     const tile = document.createElement('div');
-    tile.className = `tile ${c.state}${route.isDemand ? ' demand' : ''}${collapsed ? ' collapsed' : ''}`;
+    tile.className = `tile ${c.state}${route.isDemand ? ' demand' : ''}${collapsed ? ' collapsed' : ''}${opening === route.id && !document.startViewTransition ? ' opening' : ''}`;
+    tile.style.viewTransitionName = `tile-${route.id}`;
+    tile.style.viewTransitionClass = toggled === route.id ? 'tile toggled' : 'tile';
     tile.dataset.id = route.id;
     tile.tabIndex = 0;
     tile.setAttribute('role', 'button');
