@@ -263,10 +263,10 @@ function compute(route, isWeekend, now) {
   } else {
     queue = "左側隊伍";
   }
-  // 規則三：超過 45 分鐘自動收合（含 3 分鐘發車緩衝）
+  // 規則三：發車前 5 分鐘內（含發車後 3 分鐘緩衝）才自動展開，其餘時間收合
   if (!route.isDemand) {
     bus = route.times.find(t => toMins(t) + 3 >= now) || null;
-    if (bus) { diff = toMins(bus) - now; if (diff > 45) autoCollapsed = true; }
+    if (bus) { diff = toMins(bus) - now; if (diff > 5) autoCollapsed = true; }
     else isClosed = true;
   }
   // 已收班的路線一律自動收合
