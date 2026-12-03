@@ -29,10 +29,6 @@ TYPE    字體準則（三種字體，各有固定用途）：
   --muted:light-dark(#5C5B66,#9A9EB5);
   --rule:light-dark(rgba(36,67,184,.22),rgba(169,188,255,.22));
     /* 紙張顆粒：中性色的細小斑點，直接畫在每個區塊自己的背景上，跟著內容捲動 */
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
-  /* 整頁背景的顆粒：暗點與亮點互相抵消，平均顏色＝--paper，
-     這樣 Safari 狀態列、網址列後方用的純色底色，才會和頁面看起來一樣 */
-  --grain-page:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)' opacity='0.08'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)' opacity='0.77'/%3E%3C/svg%3E");
   --title-top:16px;   /* ← 標題離頁面最上方的距離 */
   --title-tracking:.02em;   /* ← 標題字距：正值拉開、負值收緊，例如 .04em 或 -.06em */
   --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
@@ -40,10 +36,9 @@ TYPE    字體準則（三種字體，各有固定用途）：
   --mono:"IBM Plex Mono",ui-monospace,"SF Mono",monospace;
 }
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--grain-page:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)' opacity='0.6'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)' opacity='0.08'/%3E%3C/svg%3E");--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E")}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--grain-page:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)' opacity='0.6'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)' opacity='0.08'/%3E%3C/svg%3E");--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E")}}
+:root[data-theme=dark]{color-scheme:dark;}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-html{background:var(--grain-page) var(--paper);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html{background:var(--paper);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body,body *{-webkit-user-select:none;user-select:none;caret-color:transparent;-webkit-touch-callout:none}
 input,select{-webkit-user-select:auto;user-select:auto;caret-color:auto}
 body{
@@ -74,7 +69,7 @@ body{
 .tile{
   position:relative;display:grid;gap:14px;
   padding:18px 20px 16px;min-height:44px;
-  background-color:var(--paper-2);background-image:var(--grain);color:var(--ink);
+  background-color:var(--paper-2);color:var(--ink);
   cursor:pointer;outline:none;
   transition:background-color .2s ease,color .2s ease;
 }
@@ -82,7 +77,7 @@ body{
 .kbd .tile.soon:focus-visible{box-shadow:inset 0 0 0 3px var(--on-ink)}
 .tile:active{filter:brightness(.94)}
 .tile.soon{background-color:var(--ink);color:var(--on-ink)}
-.tile.closed{background-color:var(--paper);color:var(--muted)}
+.tile.closed{background-color:var(--paper-2);color:var(--muted)}  /* 收班卡片底色和其他卡片相同，只用灰字與虛線框區分 */
 .tile.closed .num{border-style:dashed}
 
 .head{display:flex;align-items:center;gap:14px}
@@ -144,10 +139,11 @@ body{
 .hint{display:none;font-size:.78rem;white-space:nowrap}
 
 /* 收合 */
-.tile.collapsed{padding-block:12px}
+/* 收合只隱藏下半部；上方路線列的位置、字級完全不變，展開收合時文字不跳動 */
+.tile.collapsed{padding-bottom:18px}
 .tile.collapsed .body,.tile.collapsed .upcoming{display:none}
 .tile.collapsed .head-time{display:block}
-.tile.collapsed .dest{font-size:1.05rem}
+.head-time.word{font-weight:600;font-size:1rem}
 .tile.collapsed .queue{display:none}
 
 .footer{
@@ -279,7 +275,7 @@ function compute(route, isWeekend, now) {
 
 const seg = (...parts) => parts.map(p => `<span class="seg">${p}</span>`).join('');
 
-function tileHTML(route, c, collapsed) {
+function tileHTML(route, c, collapsed, now) {
   let status, label, time;
   if (c.isClosed) {
     status = "已收班";
@@ -298,7 +294,10 @@ function tileHTML(route, c, collapsed) {
       : seg("下一班發車", `（${c.diff} 分鐘後）`);
     time = c.bus;
   }
-  const headTime = c.isClosed ? "--:--" : route.isDemand ? "機動" : c.bus;
+  // 收合時右側：已收班顯示文字（1 路在早上開始營運前顯示「尚未營運」）
+  const notYet = route.isDemand && c.isClosed && now < 450;
+  const headTime = c.isClosed ? (notYet ? "尚未營運" : "末班車已過") : route.isDemand ? "機動" : c.bus;
+  const headWord = c.isClosed;
   const stops = route.stops.map(s => `<li>${s}</li>`).join('');
   const upcoming = route.isDemand || c.isClosed ? '' :
     `<div class="upcoming"><b>後續班次</b>${c.later.length ? c.later.map(t => `<span class="t">${t}</span>`).join('') : '<span>末班已過</span>'}</div>`;
@@ -308,7 +307,7 @@ function tileHTML(route, c, collapsed) {
       <span class="num" aria-hidden="true">${route.no}</span>
       <div class="title"><span class="name">${route.name}</span><span class="dest">${route.dest}</span></div>
       <span class="queue">${c.queue}</span>
-      <span class="head-time">${headTime}</span>
+      <span class="head-time${headWord ? ' word' : ''}">${headTime}</span>
     </div>
     <div class="body">
       <div class="depart">
@@ -366,7 +365,7 @@ function updateApp(focusId) {
     tile.tabIndex = 0;
     tile.setAttribute('role', 'button');
     tile.setAttribute('aria-expanded', String(!collapsed));
-    tile.innerHTML = tileHTML(route, c, collapsed);
+    tile.innerHTML = tileHTML(route, c, collapsed, now);
     tile.addEventListener('click', () => toggleTile(route.id));
     tile.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTile(route.id); }
