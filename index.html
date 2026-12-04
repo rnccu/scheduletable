@@ -49,17 +49,22 @@ body{
   min-height:100vh;
 }
 /* 刊頭 */
-.masthead{padding:var(--title-top) 20px 22px}
+.masthead{
+  /* 標題在左，模式與營運路線靠右、對齊標題第二行底部，省下標題下方一整列 */
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:12px;
+  padding:var(--title-top) 20px 22px;
+}
 .masthead h1{
   font-weight:900;font-size:clamp(2.6rem,12vw,4.1rem);line-height:1.02;
   letter-spacing:var(--title-tracking);text-wrap:balance;filter:url(#ink-bleed);
 }
 .meta{
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
-  margin-top:18px;padding-top:10px;border-top:1.5px solid var(--ink);
-  font:500 .8rem/1.4 var(--sans);
+  display:grid;justify-items:end;gap:2px;text-align:end;padding-bottom:.35em;
+  font:500 .85rem/1.45 var(--sans);
 }
-.meta #clock{margin-inline-start:auto;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.meta #day-indicator{display:grid;justify-items:end}
+.meta #clock{display:none;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.test-on .meta #clock{display:block}   /* 只有測試版顯示時間 */
 .meta .clock-tag{font-family:var(--sans);margin-inline-end:6px}
 
 /* 路線清單：藍色條之間留紙色細線，像海報的選單 */
@@ -582,8 +587,8 @@ function updateApp() {
 
   // 模式列：列出目前仍在營運的路線，例如「平日模式 · 1、2、3 路營運中」
   const running = routes.filter(r => !compute(r, isWeekend, now).isClosed).map(r => r.no);
-  document.getElementById('day-indicator').textContent =
-    `${isWeekend ? "假日模式" : "平日模式"} · ${running.length ? `${running.join('、')} 路營運中` : "今日全線已收班"}`;
+  document.getElementById('day-indicator').innerHTML =
+    `<span class="seg">${isWeekend ? "假日模式" : "平日模式"}</span><span class="seg">${running.length ? `${running.join('、')} 路營運中` : "今日全線已收班"}</span>`;
   document.getElementById('clock').innerHTML = `${override.on ? '<span class="clock-tag">測試</span>' : ''}${pad(Math.floor(now / 60))}:${pad(now % 60)}`;
 
   syncTiles(document.getElementById('bus-tiles'), routes.map(route => {
@@ -619,6 +624,7 @@ function setTest(mins, weekend) {
   updateApp();
 }
 if (TEST_MODE) {
+  document.documentElement.classList.add('test-on');
   document.getElementById('test').hidden = false;
   document.getElementById('t-time').addEventListener('input', e => {
     if (!e.target.value) return;
