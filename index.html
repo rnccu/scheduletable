@@ -89,8 +89,9 @@ body{
 .name{font-weight:600;font-size:.95rem}
 .dest{font-weight:900;font-size:1.3rem;line-height:1.2}
 .queue{
-font:500 .75rem/1 var(--sans);padding:7px 8px;
-  border:1.5px solid currentColor;white-space:nowrap;
+  box-sizing:border-box;display:grid;place-items:center;
+  font:500 .75rem/1 var(--sans);border:1.5px solid currentColor;white-space:nowrap;
+  padding:0 6px;
 }
 .head-time{font-weight:900;font-size:1.7rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 
@@ -150,9 +151,12 @@ font:500 .75rem/1 var(--sans);padding:7px 8px;
 .tile:not(.collapsed) .head-time{transition:opacity .18s ease,visibility 0s .18s}
 .head-time.word{font-weight:600}
 /* 收合時右側寬度固定：以最寬的時刻為準，其他時刻用字距補齊；文字（機動發車等）縮放到同寬 */
-.tile:not(.info) .head-time{display:inline-block;text-align:end}
+/* 右側格子：收合時刻、機動發車、隊伍標籤共用同一個尺寸（寬＝最寬時刻、高＝時刻行高），由程式量測後寫入 */
+#bus-tiles .right>*{width:var(--hw,auto);height:var(--hh,auto)}
+.tile:not(.info) .head-time{display:grid;align-items:center;justify-items:end}
 .fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .24s cubic-bezier(.2,.8,.2,1)}
-.fold-inner{min-height:0;overflow:hidden;display:grid;gap:14px;padding-top:14px;transition:opacity .2s ease .04s,visibility 0s}
+.fold-pad{display:grid;gap:14px;padding-top:14px}
+.fold-inner{min-height:0;overflow:hidden;transition:opacity .2s ease .04s,visibility 0s}
 .collapsed .fold{grid-template-rows:0fr}
 .collapsed .fold-inner{opacity:0;visibility:hidden;transition:opacity .14s ease,visibility 0s .24s}
 
@@ -162,7 +166,7 @@ font:500 .75rem/1 var(--sans);padding:7px 8px;
 .info-head p{font:400 .8rem/1.5 var(--sans)}
 .info-head a{color:inherit;text-underline-offset:3px}
 .info-head a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.tile.info .head-time{font-family:var(--mono);font-weight:500;font-size:.95rem}
+.tile.info .head-time{display:grid;justify-items:end;font:500 .9rem/1.3 var(--mono)}
 .info-body{display:grid;grid-template-columns:minmax(0,1fr)}
 .info-row{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:6px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule)}
 .info-row:first-child{border-top:1px solid currentColor}
@@ -176,12 +180,9 @@ font:500 .75rem/1 var(--sans);padding:7px 8px;
 .path-line .path-tag+span::before{content:none}
 .path-line span+span::before{content:"→";font-family:var(--sans);font-size:.8em;margin:0 6px;opacity:.6}
 .path-line .turn{font-weight:900}
-.tt{display:grid;margin-top:2px}
-.tt-row{display:grid;grid-template-columns:2.8em minmax(0,1fr);align-items:center;min-height:36px;border-bottom:1px solid var(--rule)}
-.tt-row:last-child{border-bottom:0}
-.tt-h{font:700 1rem/1 var(--mono)}
-.tt-m{display:flex;flex-wrap:wrap;gap:2px}
-.tt-m span,.peaks span{font:500 .9rem/1 var(--mono);padding:6px 6px;border:1.5px solid transparent;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.3em,1fr));gap:2px;margin-top:2px}
+.tt span b{font-weight:700}
+.tt span,.peaks span{font:500 .9rem/1 var(--mono);padding:7px 4px;text-align:center;border:1.5px solid transparent;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tt .past,.peaks .past{color:var(--muted)}
 .tt .next,.peaks .next{background:var(--ink);color:var(--on-ink)}
 .peaks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.4em,1fr));gap:2px;margin-top:6px}
@@ -191,6 +192,13 @@ font:500 .75rem/1 var(--sans);padding:7px 8px;
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font:400 .75rem/1.4 var(--sans)}
 .legend i{display:inline-block;width:9px;height:9px;margin-inline-end:5px;background:var(--ink);vertical-align:-1px}
 .legend .lg-past{color:var(--muted)}
+.ride{border-top:2px solid var(--ink);padding:0 20px}
+.ride .info-row:first-child{border-top:0}
+.ride .key dd{padding-inline-start:10px;border-inline-start:3px solid currentColor}
+.ride .fare{display:block;font-weight:900;font-size:1.6rem;line-height:1.2}
+.ride ul{list-style:none;display:grid;gap:6px}
+.ride a{color:inherit;text-underline-offset:3px}
+.ride a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .footer{
   display:grid;gap:4px;padding:26px 20px 34px;
   font:400 .78rem/1.5 var(--sans);color:var(--ink);
@@ -256,6 +264,14 @@ font:500 .75rem/1 var(--sans);padding:7px 8px;
     <p><span class="seg">星期一至五上課日 ·</span> <span class="seg">資料來源：<a href="https://sgnweb.nccu.edu.tw/campusbus/" target="_blank" rel="noopener">政大校園公車動態</a></span></p>
   </div>
   <div id="info-tiles" class="tiles"></div>
+</section>
+
+<section aria-labelledby="ride-title">
+  <div class="info-head">
+    <h2 id="ride-title">乘車資訊</h2>
+    <p>資料來源：總務處事務組</p>
+  </div>
+  <dl id="ride" class="ride"></dl>
 </section>
 
 <footer class="footer">
@@ -348,7 +364,7 @@ function tileHTML(route, c, collapsed, now) {
     <div class="head">
       <span class="num" aria-hidden="true">${route.no}</span>
       <div class="title"><span class="name">${route.name}</span><span class="dest"><span class="seg">${route.dest}</span></span></div>
-      <span class="right"><span class="queue">${c.queue}</span><span class="head-time${headWord ? ' word' : ''}">${headTime}</span></span>
+      <span class="right"><span class="queue"><span class="fit">${c.queue}</span></span><span class="head-time${headWord ? ' word' : ''}"><span class="fit">${headTime}</span></span></span>
     </div><!--fold-->
     <div class="body">
       <div class="depart">
@@ -370,7 +386,7 @@ function syncTiles(container, items) {
       t = document.createElement('div');
       t.tabIndex = 0;
       t.setAttribute('role', 'button');
-      t.innerHTML = '<div class="hd"></div><div class="fold"><div class="fold-inner"></div></div>';
+      t.innerHTML = '<div class="hd"></div><div class="fold"><div class="fold-inner"><div class="fold-pad"></div></div></div>';
       t.addEventListener('click', e => { if (!e.target.closest('a')) t._toggle(); });
       t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t._toggle(); } });
       tileEls.set(it.key, t);
@@ -378,7 +394,7 @@ function syncTiles(container, items) {
     t._toggle = it.toggle;
     if (t.className !== it.cls) t.className = it.cls;
     t.setAttribute('aria-expanded', String(!it.collapsed));
-    const [head, fold] = [t.firstElementChild, t.querySelector('.fold-inner')];
+    const [head, fold] = [t.firstElementChild, t.querySelector('.fold-pad')];
     const [h, b] = it.html;
     if (head._html !== h) { head.innerHTML = h; head._html = h; }
     if (fold._html !== b) { fold.innerHTML = b; fold._html = b; }
@@ -410,13 +426,12 @@ const INFO = [
 const infoManual = {}, infoCollapsed = {};
 
 function timetableHTML(times, now, live) {
+  // 依序排成等寬格子，每列放得下幾班就放幾班；小時以粗體標示，方便掃讀
   const next = live ? times.find(t => toMins(t) + 3 >= now) : null;
-  const rows = new Map();   // 用 Map 保留時間順序（物件會把 10、11… 排到 07 前面）
-  times.forEach(t => { const h = t.slice(0, 2); rows.set(h, [...(rows.get(h) || []), t]); });
-  return `<div class="tt">${[...rows].map(([h, ts]) => `
-    <div class="tt-row"><span class="tt-h">${h}</span><span class="tt-m">${ts.map(t =>
-      `<span class="${t === next ? 'next' : live && toMins(t) + 3 < now ? 'past' : ''}"${t === next ? ' aria-label="下一班 ' + t + '"' : ''}>${t.slice(3)}</span>`).join('')}</span></div>`).join('')}
-  </div>`;
+  return `<div class="tt">${times.map(t => {
+    const cls = t === next ? 'next' : live && toMins(t) + 3 < now ? 'past' : '';
+    return `<span class="${cls}"${t === next ? ' aria-label="下一班 ' + t + '"' : ''}><b>${t.slice(0, 2)}</b>:${t.slice(3)}</span>`;
+  }).join('')}</div>`;
 }
 function peaksHTML(peaks, now, live) {
   return `<div class="peaks">${peaks.map(p => {
@@ -440,12 +455,12 @@ function infoHTML(r, now, live) {
   return `
     <div class="head">
       <span class="num" aria-hidden="true">${r.no}</span>
-      <div class="title"><span class="name">${r.name}</span><span class="dest">${seg(`${r.ends[0]} –`, ` ${r.ends[1]}`)}</span></div>
-      <span class="right"><span class="head-time">${r.hours[0]}–${r.hours[1]}</span></span>
+      <div class="title"><span class="name">${r.name}</span><span class="dest">${seg(`${r.ends[0]} –`)} ${seg(r.ends[1])}</span></div>
+      <span class="right"><span class="head-time" aria-label="${r.hours[0]} 至 ${r.hours[1]}"><span>${r.hours[0]}</span><span>${r.hours[1]}</span></span></span>
     </div><!--fold-->
     <dl class="body info-body">
       <div class="info-row"><dt>服務時間</dt><dd><span class="seg">星期一至五上課日</span> <span class="seg">${r.hours[0]}–${r.hours[1]}</span></dd></div>
-      <div class="info-row"><dt>起訖站</dt><dd>${seg(`${r.ends[0]} –`, ` ${r.ends[1]}`)}</dd></div>
+      <div class="info-row"><dt>起訖站</dt><dd>${seg(`${r.ends[0]} –`)} ${seg(r.ends[1])}</dd></div>
       <div class="info-row full"><dt>行駛路線</dt><dd class="path">${path}</dd></div>
       <div class="info-row full"><dt>發車時間（行政大樓）</dt><dd>${times}${legend}</dd></div>
       <div class="info-row remind"><dt>搭乘提醒</dt><dd><strong><span class="seg">不可坐過折返站。</span></strong></dd></div>
@@ -467,45 +482,70 @@ function toggleInfo(id) {
 }
 
 /* ---- 收合時右側時間的固定寬度 ---- */
-let headW = 0;
-function measureHeadW() {
-  const host = document.querySelector('#bus-tiles .right');
-  if (!host) return 0;
+let headW = 0, headH = 0;
+function measureHead() {
+  const ref = document.querySelector('#bus-tiles .head-time');
+  if (!ref) return;
   const probe = document.createElement('span');
-  probe.className = 'head-time';
-  probe.style.cssText = 'position:absolute;visibility:hidden;opacity:0;letter-spacing:0';
-  host.appendChild(probe);
-  let w = 0;
-  // 所有可能出現的時刻，取最寬者
+  const cs = getComputedStyle(ref);
+  probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;display:inline-block;font-family:${cs.fontFamily};font-weight:900;font-size:1.7rem;line-height:1.5`;
+  document.body.appendChild(probe);
+  headW = 0;
+  // 所有可能出現的時刻，取最寬者當作右側格子的寬度
   new Set(Object.values(BUS_DATA).flat().flatMap(r => r.times || [])).forEach(t => {
-    probe.textContent = t; w = Math.max(w, probe.getBoundingClientRect().width);
+    probe.textContent = t; headW = Math.max(headW, probe.getBoundingClientRect().width);
   });
+  headH = probe.getBoundingClientRect().height;
   probe.remove();
-  return w;
+  const box = document.getElementById('bus-tiles');
+  box.style.setProperty('--hw', headW + 'px');
+  box.style.setProperty('--hh', headH + 'px');
+}
+/* 讓一段文字剛好填滿寬度 W：太寬就縮字級（grow 時也可放大），剩下的寬度平均分到字距 */
+function fitText(el, W, grow, maxFs) {
+  const key = el.textContent + '|' + W;
+  if (el._fit === key) return;
+  el.style.letterSpacing = el.style.marginInlineEnd = el.style.fontSize = '';
+  const n = [...el.textContent].length;
+  let w = el.getBoundingClientRect().width;
+  if (w > W || grow) {
+    const fs = Math.min(parseFloat(getComputedStyle(el).fontSize) * W / w, maxFs || Infinity);
+    el.style.fontSize = fs + 'px';
+    w = el.getBoundingClientRect().width;
+  }
+  if (n > 1 && w < W) {   // 最後一字後面的字距用負邊界抵銷，視覺寬度剛好等於 W
+    const ls = (W - w) / (n - 1);
+    el.style.letterSpacing = ls + 'px';
+    el.style.marginInlineEnd = -ls + 'px';
+  }
+  el._fit = key;
 }
 function fitHeadTimes() {
-  if (!headW) headW = measureHeadW();
+  if (!headW) measureHead();
   if (!headW) return;
-  document.querySelectorAll('#bus-tiles .head-time').forEach(el => {
-    const key = el.textContent + '|' + headW;
-    if (el._fit === key) return;
-    el.style.letterSpacing = el.style.marginInlineEnd = el.style.fontSize = '';
-    const n = [...el.textContent].length;
-    let w = el.getBoundingClientRect().width;
-    if (w > headW) {   // 較寬的文字（機動發車、末班車已過）先縮小字級到不超過時刻寬度
-      const fs = parseFloat(getComputedStyle(el).fontSize) * headW / w;
-      el.style.fontSize = fs + 'px';
-      w = el.getBoundingClientRect().width;
-    }
-    if (n > 1 && w < headW) {   // 剩餘寬度平均分到字距；最後一字後的字距用負邊界抵銷
-      const ls = (headW - w) / (n - 1);
-      el.style.letterSpacing = ls + 'px';
-      el.style.marginInlineEnd = -ls + 'px';
-    }
-    el._fit = key;
-  });
+  document.querySelectorAll('#bus-tiles .head-time .fit').forEach(el => fitText(el, headW));
+  // 隊伍標籤：框內寬度＝格子寬度扣掉左右內距與框線；字放大到填滿，但不超過格子高度的 45%
+  document.querySelectorAll('#bus-tiles .queue .fit').forEach(el => fitText(el, headW - 15, true, headH * 0.45));
 }
-document.fonts && document.fonts.ready.then(() => { headW = 0; document.querySelectorAll('#bus-tiles .head-time').forEach(el => el._fit = ''); fitHeadTimes(); });
+/* ===== 乘車資訊（依總務處事務組公告） ===== */
+const RIDE = [
+  { k: "收費", key: true, html: () => `<span class="fare">2 元</span>${phr("教職員工憑證免費搭乘。")}` },
+  { k: "搭乘對象", html: () => phr("本校學生、教職員工、退休人員及校友。") + seg("目前暫不提供", "本校師生及教職員工", "以外之民眾搭乘。") },
+  { k: "停駛", html: () => `<ul><li>${phr("天然災害（如颱風）地方政府宣布停班時，校園接駁公車停止行駛。")}</li><li>${phr("農曆春節假期暫停服務；寒暑假另行公告。")}</li></ul>` },
+  { k: "補班日", html: () => phr("遇行政院人事行政總處補行上班日，依平常上課日班表行駛。") },
+  { k: "無障礙", key: true, html: () => phr("車號 KKA-0967 為無障礙公車，可由公車動態系統查詢車號。") },
+  { k: "禮讓座位", html: () => phr("請禮讓座位給有需要的人（如退休人員）。") },
+  { k: "聯絡電話", html: () => `<ul>
+      <li><span class="seg">校內服務電話：</span><a class="seg" href="tel:+886229393091,62108">29393091 分機 62108</a></li>
+      <li><span class="seg">欣欣客運客服專線：</span><a class="seg" href="tel:+886223699696,245">23699696 轉 245</a></li></ul>` },
+  { k: "異動公告", html: () => phr("行車路線及時刻表如有更動，將公佈於總務處網頁。") }
+];
+document.getElementById('ride').innerHTML = RIDE.map(r =>
+  `<div class="info-row${r.key ? ' key' : ''}"><dt>${r.k}</dt><dd>${r.html()}</dd></div>`).join('');
+
+document.fonts && document.fonts.ready.then(() => {
+  headW = 0; document.querySelectorAll('#bus-tiles .fit').forEach(el => el._fit = ''); fitHeadTimes();
+});
 
 function toggleTile(id) {
   userManualStates[id] = !lastCollapsed[id];
