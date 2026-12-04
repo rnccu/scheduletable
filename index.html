@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#E7E3DB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#EFECE6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1A1E30" media="(prefers-color-scheme: dark)">
 <title>恩嘻嘻優校車在哪裡</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,8 +22,8 @@ TYPE    字體準則（三種字體，各有固定用途）：
 */
 :root{
   color-scheme:light dark;
-  --paper:light-dark(#E7E3DB,#1A1E30);
-  --paper-2:light-dark(#EFECE6,#212640);
+  --paper:light-dark(#EFECE6,#1A1E30);   /* 全站唯一的米色（夜間為深藍），頁面與卡片共用 */
+  --paper-2:var(--paper);
   --ink:light-dark(#4A5DAE,#A9BCFF);   /* 印刷藍：柔和、略帶灰的藍 */
   --on-ink:light-dark(#F7F4EF,#0F1326);
   --muted:light-dark(#5C5B66,#9A9EB5);
@@ -67,8 +67,8 @@ body{
 .tile+.tile{border-top:1px solid var(--rule)}  /* 卡片之間只留上下分隔線，左右不加框，和標題區一致 */
 
 .tile{
-  position:relative;display:grid;gap:14px;
-  padding:18px 20px 16px;min-height:44px;
+  position:relative;display:grid;
+  padding:18px 20px;min-height:44px;
   background-color:var(--paper-2);color:var(--ink);
   cursor:pointer;outline:none;
   transition:background-color .2s ease,color .2s ease;
@@ -89,10 +89,10 @@ body{
 .name{font-weight:600;font-size:.95rem}
 .dest{font-weight:900;font-size:1.3rem;line-height:1.2}
 .queue{
-  flex:none;font:500 .75rem/1 var(--sans);padding:7px 8px;
+font:500 .75rem/1 var(--sans);padding:7px 8px;
   border:1.5px solid currentColor;white-space:nowrap;
 }
-.head-time{display:none;font-weight:900;font-size:1.7rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.head-time{font-weight:900;font-size:1.7rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:stretch;--wedge:clamp(18px,5vw,30px)}
 .depart{display:flex;flex-direction:column;justify-content:center;padding-inline-end:6px}
@@ -104,7 +104,7 @@ body{
 .tile.active .status::before{background:transparent;border:1.5px solid currentColor}
 .tile.closed .status::before{background:transparent;border:1.5px dashed currentColor}
 .label{font-size:.85rem;margin-top:6px}
-.label .seg{white-space:nowrap}  /* 每段不拆開，只在段與段之間換行 */
+.seg{white-space:nowrap}  /* 每段不拆開，只在段與段之間換行 */
 .time{font-weight:900;font-size:clamp(2.2rem,10vw,3.2rem);line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
 .tile.demand .time{font-size:clamp(1.6rem,7vw,2.4rem)}
 
@@ -139,12 +139,22 @@ body{
 .hint{display:none;font-size:.78rem;white-space:nowrap}
 
 /* 收合 */
-/* 收合只隱藏下半部；上方路線列的位置、字級完全不變，展開收合時文字不跳動 */
-.tile.collapsed{padding-bottom:18px}
-.tile.collapsed .body,.tile.collapsed .upcoming{display:none}
-.tile.collapsed .head-time{display:block}
-.head-time.word{font-weight:600;font-size:1rem}
-.tile.collapsed .queue{display:none}
+/* 展開／收合：卡片不重畫，只切換 .collapsed。
+   上方路線列完全不動；右側的隊伍標籤與時間疊在同一格、交叉淡入；
+   下半部用 grid-template-rows 0fr ↔ 1fr 平滑長高，其他卡片自然跟著移動。 */
+.right{flex:none;display:grid;justify-items:end;align-items:center}
+.right>*{grid-area:1/1;transition:opacity .18s ease,visibility 0s}
+.head-time{opacity:0;visibility:hidden}
+.collapsed .head-time{opacity:1;visibility:visible}
+.collapsed .queue{opacity:0;visibility:hidden;transition:opacity .18s ease,visibility 0s .18s}
+.tile:not(.collapsed) .head-time{transition:opacity .18s ease,visibility 0s .18s}
+.head-time.word{font-weight:600}
+/* 收合時右側寬度固定：以最寬的時刻為準，其他時刻用字距補齊；文字（機動發車等）縮放到同寬 */
+.tile:not(.info) .head-time{display:inline-block;text-align:end}
+.fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .24s cubic-bezier(.2,.8,.2,1)}
+.fold-inner{min-height:0;overflow:hidden;display:grid;gap:14px;padding-top:14px;transition:opacity .2s ease .04s,visibility 0s}
+.collapsed .fold{grid-template-rows:0fr}
+.collapsed .fold-inner{opacity:0;visibility:hidden;transition:opacity .14s ease,visibility 0s .24s}
 
 /* ===== 班次資訊 ===== */
 .info-head{display:grid;gap:4px;padding:30px 20px 12px}
@@ -210,22 +220,8 @@ body{
   :root{--rule:currentColor}
   .stops-wrap::before{opacity:1}
 }
-/* 展開／收合：版面轉場（View Transitions）＋內容淡入，只在點擊時播放（0.8 倍速） */
-.footer{view-transition-name:footer}
-::view-transition-group(*){animation-duration:.325s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
-::view-transition-group(.tile){overflow:clip}
-/* 只有被點的那張卡片淡入淡出，其他卡片只是平滑移位 */
-::view-transition-old(.toggled){animation:vt-out .15s ease-out both}
-::view-transition-new(.toggled){animation:vt-in .25s .075s ease-out both}
-::view-transition-old(.tile),::view-transition-new(.tile){height:100%;object-fit:none;object-position:top}
-@keyframes vt-out{to{opacity:0}}
-@keyframes vt-in{from{opacity:0}}
-/* 不支援版面轉場的瀏覽器：只淡入展開的內容 */
-.tile.opening .body,.tile.opening .upcoming{animation:fade-in .275s ease-out both}
-@keyframes fade-in{from{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){
-  .tile{transition:none}
-  .tile.opening .body,.tile.opening .upcoming{animation:none}
+  .tile,.fold,.fold-inner,.right>*{transition:none!important}
 }
 </style>
 </head>
@@ -257,7 +253,7 @@ body{
 <section aria-labelledby="info-title">
   <div class="info-head">
     <h2 id="info-title">班次資訊</h2>
-    <p>星期一至五上課日 · 資料來源：<a href="https://sgnweb.nccu.edu.tw/campusbus/" target="_blank" rel="noopener">政大校園公車動態</a></p>
+    <p><span class="seg">星期一至五上課日 ·</span> <span class="seg">資料來源：<a href="https://sgnweb.nccu.edu.tw/campusbus/" target="_blank" rel="noopener">政大校園公車動態</a></span></p>
   </div>
   <div id="info-tiles" class="tiles"></div>
 </section>
@@ -316,6 +312,9 @@ function compute(route, isWeekend, now) {
   return { queue, isClosed, diff, bus, autoCollapsed, later, state };
 }
 
+/* 斷行：只在標點或片語之間換行，站名、詞組不拆開 */
+const phr = text => text.split(/(?<=[，、。：；）])|(?=（)|(?<=\d:\d\d\s)/).filter(Boolean)
+  .map(p => `<span class="seg">${p}</span>`).join('');
 const seg = (...parts) => parts.map(p => `<span class="seg">${p}</span>`).join('');
 
 function tileHTML(route, c, collapsed, now) {
@@ -339,7 +338,7 @@ function tileHTML(route, c, collapsed, now) {
   }
   // 收合時右側：已收班顯示文字（1 路在早上開始營運前顯示「尚未營運」）
   const notYet = route.isDemand && c.isClosed && now < 450;
-  const headTime = c.isClosed ? (notYet ? "尚未營運" : "末班車已過") : route.isDemand ? "機動" : c.bus;
+  const headTime = c.isClosed ? (notYet ? "尚未營運" : "末班車已過") : route.isDemand ? "機動發車" : c.bus;
   const headWord = c.isClosed;
   const stops = route.stops.map(s => `<li>${s}</li>`).join('');
   const upcoming = route.isDemand || c.isClosed ? '' :
@@ -348,10 +347,9 @@ function tileHTML(route, c, collapsed, now) {
   return `
     <div class="head">
       <span class="num" aria-hidden="true">${route.no}</span>
-      <div class="title"><span class="name">${route.name}</span><span class="dest">${route.dest}</span></div>
-      <span class="queue">${c.queue}</span>
-      <span class="head-time${headWord ? ' word' : ''}">${headTime}</span>
-    </div>
+      <div class="title"><span class="name">${route.name}</span><span class="dest"><span class="seg">${route.dest}</span></span></div>
+      <span class="right"><span class="queue">${c.queue}</span><span class="head-time${headWord ? ' word' : ''}">${headTime}</span></span>
+    </div><!--fold-->
     <div class="body">
       <div class="depart">
         <span class="status">${status}</span>
@@ -363,7 +361,34 @@ function tileHTML(route, c, collapsed, now) {
     ${upcoming}`;
 }
 
-let opening = null, toggled = null;
+/* 卡片只建立一次，之後只更新有變動的部分；展開收合時不重畫 */
+const tileEls = new Map();
+function syncTiles(container, items) {
+  const els = items.map(it => {
+    let t = tileEls.get(it.key);
+    if (!t) {
+      t = document.createElement('div');
+      t.tabIndex = 0;
+      t.setAttribute('role', 'button');
+      t.innerHTML = '<div class="hd"></div><div class="fold"><div class="fold-inner"></div></div>';
+      t.addEventListener('click', e => { if (!e.target.closest('a')) t._toggle(); });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t._toggle(); } });
+      tileEls.set(it.key, t);
+    }
+    t._toggle = it.toggle;
+    if (t.className !== it.cls) t.className = it.cls;
+    t.setAttribute('aria-expanded', String(!it.collapsed));
+    const [head, fold] = [t.firstElementChild, t.querySelector('.fold-inner')];
+    const [h, b] = it.html;
+    if (head._html !== h) { head.innerHTML = h; head._html = h; }
+    if (fold._html !== b) { fold.innerHTML = b; fold._html = b; }
+    return t;
+  });
+  // 只有順序或成員改變（例如平日／假日切換）才調整 DOM
+  const same = els.length === container.children.length && els.every((t, i) => container.children[i] === t);
+  if (!same) container.replaceChildren(...els);
+}
+const splitHTML = html => { const i = html.indexOf('<!--fold-->'); return [html.slice(0, i), html.slice(i + 11)]; };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 /* ===== 班次資訊資料（依政大校園公車動態，平日上課日） ===== */
 const INFO = [
@@ -405,75 +430,89 @@ function infoHTML(r, now, live) {
     stops.map(s => `<span${s === r.turn ? ' class="turn"' : ''}>${s}</span>`).join('')}</div>`).join('');
   let times;
   if (r.peaks) {
-    times = `${r.freq.map(([k, v]) => `<div>${k}：${v}</div>`).join('')}
+    times = `${r.freq.map(([k, v]) => `<div>${phr(`${k}：${v}`)}</div>`).join('')}
       <div class="freq"><span>尖峰時段</span></div>${peaksHTML(r.peaks, now, live)}`;
   } else {
     const list = BUS_DATA.weekday.find(x => x.id === r.timesFrom).times;
-    times = timetableHTML(list, now, live) + (r.freqNote ? `<div class="freq">${r.freqNote.map(f => `<span>${f}</span>`).join('')}</div>` : '');
+    times = timetableHTML(list, now, live) + (r.freqNote ? `<div class="freq">${r.freqNote.map(f => `<span>${phr(f)}</span>`).join('')}</div>` : '');
   }
   const legend = live ? `<div class="legend"><span><i></i>${r.peaks ? '目前尖峰時段' : '下一班'}</span><span class="lg-past">灰字：已過</span></div>` : '';
   return `
     <div class="head">
       <span class="num" aria-hidden="true">${r.no}</span>
-      <div class="title"><span class="name">${r.name}</span><span class="dest">${r.ends[0]} – ${r.ends[1]}</span></div>
-      <span class="head-time">${r.hours[0]}–${r.hours[1]}</span>
-    </div>
+      <div class="title"><span class="name">${r.name}</span><span class="dest">${seg(`${r.ends[0]} –`, ` ${r.ends[1]}`)}</span></div>
+      <span class="right"><span class="head-time">${r.hours[0]}–${r.hours[1]}</span></span>
+    </div><!--fold-->
     <dl class="body info-body">
       <div class="info-row"><dt>服務時間</dt><dd><span class="seg">星期一至五上課日</span> <span class="seg">${r.hours[0]}–${r.hours[1]}</span></dd></div>
-      <div class="info-row"><dt>起訖站</dt><dd>${r.ends[0]} – ${r.ends[1]}</dd></div>
+      <div class="info-row"><dt>起訖站</dt><dd>${seg(`${r.ends[0]} –`, ` ${r.ends[1]}`)}</dd></div>
       <div class="info-row full"><dt>行駛路線</dt><dd class="path">${path}</dd></div>
       <div class="info-row full"><dt>發車時間（行政大樓）</dt><dd>${times}${legend}</dd></div>
-      <div class="info-row remind"><dt>搭乘提醒</dt><dd><strong>不可坐過折返站。</strong></dd></div>
-      ${r.note ? `<div class="info-row"><dt>說明</dt><dd>${r.note}</dd></div>` : ''}
+      <div class="info-row remind"><dt>搭乘提醒</dt><dd><strong><span class="seg">不可坐過折返站。</span></strong></dd></div>
+      ${r.note ? `<div class="info-row"><dt>說明</dt><dd>${phr(r.note)}</dd></div>` : ''}
     </dl>`;
 }
-function renderInfo(now, isWeekend, focusId) {
-  const box = document.getElementById('info-tiles');
-  const active = document.activeElement;
-  const keep = focusId || (active && active.dataset && active.dataset.info);
+function renderInfo(now, isWeekend) {
   const live = !isWeekend;   // 只有平日才標示下一班／已過
-  box.innerHTML = '';
-  INFO.forEach(r => {
+  syncTiles(document.getElementById('info-tiles'), INFO.map(r => {
     const collapsed = infoManual[r.id] !== undefined ? infoManual[r.id] : true;
     infoCollapsed[r.id] = collapsed;
-    const t = document.createElement('div');
-    t.className = `tile info${collapsed ? ' collapsed' : ''}`;
-    t.dataset.info = r.id;
-    t.tabIndex = 0;
-    t.setAttribute('role', 'button');
-    t.setAttribute('aria-expanded', String(!collapsed));
-    t.innerHTML = infoHTML(r, now, live);
-    t.style.viewTransitionName = `info-${r.id}`;
-    t.style.viewTransitionClass = infoToggled === r.id ? 'tile toggled' : 'tile';
-    t.addEventListener('click', e => { if (e.target.closest('a')) return; toggleInfo(r.id); });
-    t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInfo(r.id); } });
-    box.appendChild(t);
-  });
-  if (keep) { const t = box.querySelector(`[data-info="${keep}"]`); if (t) t.focus({ preventScroll: true }); }
+    return { key: 'info-' + r.id, cls: `tile info${collapsed ? ' collapsed' : ''}`, collapsed,
+             html: splitHTML(infoHTML(r, now, live)), toggle: () => toggleInfo(r.id) };
+  }));
 }
-let infoToggled = null;
 function toggleInfo(id) {
   infoManual[id] = !infoCollapsed[id];
-  infoToggled = id;
-  const render = () => updateApp(undefined, id);
-  if (document.startViewTransition && !reduceMotion.matches) {
-    document.startViewTransition(render).finished.finally(() => { infoToggled = null; });
-  } else { render(); infoToggled = null; }
+  updateApp();
 }
+
+/* ---- 收合時右側時間的固定寬度 ---- */
+let headW = 0;
+function measureHeadW() {
+  const host = document.querySelector('#bus-tiles .right');
+  if (!host) return 0;
+  const probe = document.createElement('span');
+  probe.className = 'head-time';
+  probe.style.cssText = 'position:absolute;visibility:hidden;opacity:0;letter-spacing:0';
+  host.appendChild(probe);
+  let w = 0;
+  // 所有可能出現的時刻，取最寬者
+  new Set(Object.values(BUS_DATA).flat().flatMap(r => r.times || [])).forEach(t => {
+    probe.textContent = t; w = Math.max(w, probe.getBoundingClientRect().width);
+  });
+  probe.remove();
+  return w;
+}
+function fitHeadTimes() {
+  if (!headW) headW = measureHeadW();
+  if (!headW) return;
+  document.querySelectorAll('#bus-tiles .head-time').forEach(el => {
+    const key = el.textContent + '|' + headW;
+    if (el._fit === key) return;
+    el.style.letterSpacing = el.style.marginInlineEnd = el.style.fontSize = '';
+    const n = [...el.textContent].length;
+    let w = el.getBoundingClientRect().width;
+    if (w > headW) {   // 較寬的文字（機動發車、末班車已過）先縮小字級到不超過時刻寬度
+      const fs = parseFloat(getComputedStyle(el).fontSize) * headW / w;
+      el.style.fontSize = fs + 'px';
+      w = el.getBoundingClientRect().width;
+    }
+    if (n > 1 && w < headW) {   // 剩餘寬度平均分到字距；最後一字後的字距用負邊界抵銷
+      const ls = (headW - w) / (n - 1);
+      el.style.letterSpacing = ls + 'px';
+      el.style.marginInlineEnd = -ls + 'px';
+    }
+    el._fit = key;
+  });
+}
+document.fonts && document.fonts.ready.then(() => { headW = 0; document.querySelectorAll('#bus-tiles .head-time').forEach(el => el._fit = ''); fitHeadTimes(); });
 
 function toggleTile(id) {
   userManualStates[id] = !lastCollapsed[id];
-  toggled = id;
-  const render = () => { opening = userManualStates[id] ? null : id; updateApp(id); opening = null; };
-  if (document.startViewTransition && !reduceMotion.matches) {
-    document.startViewTransition(render).finished.finally(() => { toggled = null; });
-  } else {
-    render();
-    toggled = null;
-  }
+  updateApp();
 }
 
-function updateApp(focusId, infoFocusId) {
+function updateApp() {
   const d = new Date();
   const isWeekend = override.on ? override.weekend : (d.getDay() === 0 || d.getDay() === 6);
   const now = override.on ? override.mins : d.getHours() * 60 + d.getMinutes();
@@ -486,37 +525,15 @@ function updateApp(focusId, infoFocusId) {
     `${isWeekend ? "假日模式" : "平日模式"} · ${running.length ? `${running.join('、')} 路營運中` : "今日全線已收班"}`;
   document.getElementById('clock').innerHTML = `${override.on ? '<span class="clock-tag">測試</span>' : ''}${pad(Math.floor(now / 60))}:${pad(now % 60)}`;
 
-  const grid = document.getElementById('bus-tiles');
-  const active = document.activeElement;
-  const keepFocus = focusId || (active && active.dataset && active.dataset.id);
-  grid.innerHTML = '';
-
-  routes.forEach(route => {
+  syncTiles(document.getElementById('bus-tiles'), routes.map(route => {
     const c = compute(route, isWeekend, now);
     const collapsed = userManualStates[route.id] !== undefined ? userManualStates[route.id] : c.autoCollapsed;
     lastCollapsed[route.id] = collapsed;
-
-    const tile = document.createElement('div');
-    tile.className = `tile ${c.state}${route.isDemand ? ' demand' : ''}${collapsed ? ' collapsed' : ''}${opening === route.id && !document.startViewTransition ? ' opening' : ''}`;
-    tile.style.viewTransitionName = `tile-${route.id}`;
-    tile.style.viewTransitionClass = toggled === route.id ? 'tile toggled' : 'tile';
-    tile.dataset.id = route.id;
-    tile.tabIndex = 0;
-    tile.setAttribute('role', 'button');
-    tile.setAttribute('aria-expanded', String(!collapsed));
-    tile.innerHTML = tileHTML(route, c, collapsed, now);
-    tile.addEventListener('click', () => toggleTile(route.id));
-    tile.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTile(route.id); }
-    });
-    grid.appendChild(tile);
-  });
-
-  if (keepFocus) {
-    const t = grid.querySelector(`[data-id="${keepFocus}"]`);
-    if (t) t.focus({ preventScroll: true });
-  }
-  renderInfo(now, isWeekend, infoFocusId);
+    return { key: 'bus-' + route.id, cls: `tile ${c.state}${route.isDemand ? ' demand' : ''}${collapsed ? ' collapsed' : ''}`,
+             collapsed, html: splitHTML(tileHTML(route, c, collapsed, now)), toggle: () => toggleTile(route.id) };
+  }));
+  renderInfo(now, isWeekend);
+  fitHeadTimes();
 }
 
 function syncTest(now, wk) {
