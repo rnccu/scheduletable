@@ -146,6 +146,41 @@ body{
 .head-time.word{font-weight:600;font-size:1rem}
 .tile.collapsed .queue{display:none}
 
+/* ===== 班次資訊 ===== */
+.info-head{display:grid;gap:4px;padding:30px 20px 12px}
+.info-head h2{font-weight:900;font-size:1.6rem;line-height:1.15}
+.info-head p{font:400 .8rem/1.5 var(--sans)}
+.info-head a{color:inherit;text-underline-offset:3px}
+.info-head a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tile.info .head-time{font-family:var(--mono);font-weight:500;font-size:.95rem}
+.info-body{display:grid;grid-template-columns:minmax(0,1fr)}
+.info-row{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:6px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule)}
+.info-row:first-child{border-top:1px solid currentColor}
+.info-row.full{grid-template-columns:minmax(0,1fr)}
+.info-row dt{font:500 .8rem/1.5 var(--sans)}
+.info-row dd{font-size:.95rem;line-height:1.55}
+.path{display:grid;gap:8px}
+.path-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 0}
+.path-tag{font:500 .72rem/1 var(--sans);padding:4px 6px;border:1.5px solid currentColor;margin-inline-end:10px;white-space:nowrap}
+.path-line span{white-space:nowrap}
+.path-line .path-tag+span::before{content:none}
+.path-line span+span::before{content:"→";font-family:var(--sans);font-size:.8em;margin:0 6px;opacity:.6}
+.path-line .turn{font-weight:900}
+.tt{display:grid;margin-top:2px}
+.tt-row{display:grid;grid-template-columns:2.8em minmax(0,1fr);align-items:center;min-height:36px;border-bottom:1px solid var(--rule)}
+.tt-row:last-child{border-bottom:0}
+.tt-h{font:700 1rem/1 var(--mono)}
+.tt-m{display:flex;flex-wrap:wrap;gap:2px}
+.tt-m span,.peaks span{font:500 .9rem/1 var(--mono);padding:6px 6px;border:1.5px solid transparent;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt .past,.peaks .past{color:var(--muted)}
+.tt .next,.peaks .next{background:var(--ink);color:var(--on-ink)}
+.peaks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.4em,1fr));gap:2px;margin-top:6px}
+.remind dd{display:grid;gap:4px;padding-inline-start:10px;border-inline-start:3px solid currentColor}
+.remind strong{font-weight:600}
+.freq{display:grid;gap:2px;margin-top:8px;font-size:.9rem}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font:400 .75rem/1.4 var(--sans)}
+.legend i{display:inline-block;width:9px;height:9px;margin-inline-end:5px;background:var(--ink);vertical-align:-1px}
+.legend .lg-past{color:var(--muted)}
 .footer{
   display:grid;gap:4px;padding:26px 20px 34px;
   font:400 .78rem/1.5 var(--sans);color:var(--ink);
@@ -218,6 +253,14 @@ body{
 </section>
 
 <main id="bus-tiles" class="tiles" aria-label="校車路線"></main>
+
+<section aria-labelledby="info-title">
+  <div class="info-head">
+    <h2 id="info-title">班次資訊</h2>
+    <p>星期一至五上課日 · 資料來源：<a href="https://sgnweb.nccu.edu.tw/campusbus/" target="_blank" rel="noopener">政大校園公車動態</a></p>
+  </div>
+  <div id="info-tiles" class="tiles"></div>
+</section>
 
 <footer class="footer">
   <span>好一點計畫</span>
@@ -322,6 +365,102 @@ function tileHTML(route, c, collapsed, now) {
 
 let opening = null, toggled = null;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/* ===== 班次資訊資料（依政大校園公車動態，平日上課日） ===== */
+const INFO = [
+  { id: "1", no: "1", name: "政大 1 路", hours: ["07:30", "17:55"], ends: ["行政大樓", "好漢坡"],
+    path: [["上山", ["行政大樓", "百年樓", "藝文中心", "好漢坡"]],
+           ["下山", ["好漢坡", "藝文中心", "百年樓", "行政大樓"]]], turn: "好漢坡", example: "藝文中心",
+    freq: [["尖峰時段", "約 5 分鐘一班"], ["離峰時段", "約 8 分鐘一班"]],
+    peaks: ["07:45–08:15","08:45–09:15","09:45–10:15","10:45–11:15","11:45–12:15","12:45–13:15","13:45–14:15","14:45–15:15","15:45–16:15","16:45–17:15"],
+    note: "08:00–18:00 整點前後 15 分鐘，各班車機動發車。" },
+  { id: "2", no: "2", name: "政大 2 路", hours: ["07:30", "21:30"], ends: ["行政大樓", "六期運動場"],
+    path: [["上山", ["行政大樓", "百年樓", "藝文中心", "好漢坡", "自強一二三舍", "山居學習中心", "自強十舍", "研創中心", "六期運動場"]],
+           ["下山", ["六期運動場", "研創中心", "好漢坡", "藝文中心", "百年樓", "行政大樓"]]], turn: "六期運動場", example: "好漢坡",
+    timesFrom: "2", note: "返程（下山）不經山居學習中心、自強十舍。" },
+  { id: "3", no: "3", name: "政大 3 路", hours: ["08:10", "23:00"], ends: ["行政大樓", "山居學習中心"],
+    path: [["上山", ["行政大樓", "百年樓", "藝文中心", "好漢坡", "自強一二三舍", "山居學習中心"]],
+           ["下山", ["山居學習中心", "好漢坡", "藝文中心", "百年樓", "行政大樓"]]], turn: "山居學習中心", example: "好漢坡",
+    timesFrom: "3", freqNote: ["18:00–19:00 每 8 分鐘一班", "19:00–20:00 每 10 分鐘一班", "20:00–23:00 每 15 分鐘一班"] }
+];
+const infoManual = {}, infoCollapsed = {};
+
+function timetableHTML(times, now, live) {
+  const next = live ? times.find(t => toMins(t) + 3 >= now) : null;
+  const rows = new Map();   // 用 Map 保留時間順序（物件會把 10、11… 排到 07 前面）
+  times.forEach(t => { const h = t.slice(0, 2); rows.set(h, [...(rows.get(h) || []), t]); });
+  return `<div class="tt">${[...rows].map(([h, ts]) => `
+    <div class="tt-row"><span class="tt-h">${h}</span><span class="tt-m">${ts.map(t =>
+      `<span class="${t === next ? 'next' : live && toMins(t) + 3 < now ? 'past' : ''}"${t === next ? ' aria-label="下一班 ' + t + '"' : ''}>${t.slice(3)}</span>`).join('')}</span></div>`).join('')}
+  </div>`;
+}
+function peaksHTML(peaks, now, live) {
+  return `<div class="peaks">${peaks.map(p => {
+    const [a, b] = p.split('–').map(toMins);
+    const cls = !live ? '' : now >= a && now <= b ? 'next' : now > b ? 'past' : '';
+    return `<span class="${cls}">${p}</span>`;
+  }).join('')}</div>`;
+}
+function infoHTML(r, now, live) {
+  const path = r.path.map(([tag, stops]) => `<div class="path-line"><span class="path-tag">${tag}</span>${
+    stops.map(s => `<span${s === r.turn ? ' class="turn"' : ''}>${s}</span>`).join('')}</div>`).join('');
+  let times;
+  if (r.peaks) {
+    times = `${r.freq.map(([k, v]) => `<div>${k}：${v}</div>`).join('')}
+      <div class="freq"><span>尖峰時段</span></div>${peaksHTML(r.peaks, now, live)}`;
+  } else {
+    const list = BUS_DATA.weekday.find(x => x.id === r.timesFrom).times;
+    times = timetableHTML(list, now, live) + (r.freqNote ? `<div class="freq">${r.freqNote.map(f => `<span>${f}</span>`).join('')}</div>` : '');
+  }
+  const legend = live ? `<div class="legend"><span><i></i>${r.peaks ? '目前尖峰時段' : '下一班'}</span><span class="lg-past">灰字：已過</span></div>` : '';
+  return `
+    <div class="head">
+      <span class="num" aria-hidden="true">${r.no}</span>
+      <div class="title"><span class="name">${r.name}</span><span class="dest">${r.ends[0]} – ${r.ends[1]}</span></div>
+      <span class="head-time">${r.hours[0]}–${r.hours[1]}</span>
+    </div>
+    <dl class="body info-body">
+      <div class="info-row"><dt>服務時間</dt><dd><span class="seg">星期一至五上課日</span> <span class="seg">${r.hours[0]}–${r.hours[1]}</span></dd></div>
+      <div class="info-row"><dt>起訖站</dt><dd>${r.ends[0]} – ${r.ends[1]}</dd></div>
+      <div class="info-row full"><dt>行駛路線</dt><dd class="path">${path}</dd></div>
+      <div class="info-row full"><dt>發車時間（行政大樓）</dt><dd>${times}${legend}</dd></div>
+      <div class="info-row remind"><dt>搭乘提醒</dt><dd><strong>不可坐過折返站。</strong></dd></div>
+      ${r.note ? `<div class="info-row"><dt>說明</dt><dd>${r.note}</dd></div>` : ''}
+    </dl>`;
+}
+function renderInfo(now, isWeekend, focusId) {
+  const box = document.getElementById('info-tiles');
+  const active = document.activeElement;
+  const keep = focusId || (active && active.dataset && active.dataset.info);
+  const live = !isWeekend;   // 只有平日才標示下一班／已過
+  box.innerHTML = '';
+  INFO.forEach(r => {
+    const collapsed = infoManual[r.id] !== undefined ? infoManual[r.id] : true;
+    infoCollapsed[r.id] = collapsed;
+    const t = document.createElement('div');
+    t.className = `tile info${collapsed ? ' collapsed' : ''}`;
+    t.dataset.info = r.id;
+    t.tabIndex = 0;
+    t.setAttribute('role', 'button');
+    t.setAttribute('aria-expanded', String(!collapsed));
+    t.innerHTML = infoHTML(r, now, live);
+    t.style.viewTransitionName = `info-${r.id}`;
+    t.style.viewTransitionClass = infoToggled === r.id ? 'tile toggled' : 'tile';
+    t.addEventListener('click', e => { if (e.target.closest('a')) return; toggleInfo(r.id); });
+    t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInfo(r.id); } });
+    box.appendChild(t);
+  });
+  if (keep) { const t = box.querySelector(`[data-info="${keep}"]`); if (t) t.focus({ preventScroll: true }); }
+}
+let infoToggled = null;
+function toggleInfo(id) {
+  infoManual[id] = !infoCollapsed[id];
+  infoToggled = id;
+  const render = () => updateApp(undefined, id);
+  if (document.startViewTransition && !reduceMotion.matches) {
+    document.startViewTransition(render).finished.finally(() => { infoToggled = null; });
+  } else { render(); infoToggled = null; }
+}
+
 function toggleTile(id) {
   userManualStates[id] = !lastCollapsed[id];
   toggled = id;
@@ -334,7 +473,7 @@ function toggleTile(id) {
   }
 }
 
-function updateApp(focusId) {
+function updateApp(focusId, infoFocusId) {
   const d = new Date();
   const isWeekend = override.on ? override.weekend : (d.getDay() === 0 || d.getDay() === 6);
   const now = override.on ? override.mins : d.getHours() * 60 + d.getMinutes();
@@ -377,6 +516,7 @@ function updateApp(focusId) {
     const t = grid.querySelector(`[data-id="${keepFocus}"]`);
     if (t) t.focus({ preventScroll: true });
   }
+  renderInfo(now, isWeekend, infoFocusId);
 }
 
 function syncTest(now, wk) {
