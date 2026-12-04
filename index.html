@@ -162,6 +162,14 @@ body{
 
 /* ===== 班次資訊 ===== */
 .info-head{display:grid;gap:4px;padding:30px 20px 12px}
+/* 班次資訊、乘車資訊：整個區塊可展開收合，沿用卡片的高度過渡 */
+.sect{border-bottom:2px solid var(--ink)}
+.sect .tiles{border-bottom:0}
+.sect-head{display:flex;align-items:center;gap:14px;padding:24px 20px 20px;cursor:pointer;outline:none}
+.sect-head>div{flex:1;display:grid;gap:4px}
+.kbd .sect-head:focus-visible{box-shadow:inset 0 0 0 3px var(--ink)}
+.chev{flex:none;width:12px;height:12px;margin:0 6px 6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.sect:not(.collapsed) .chev{transform:translate(0,6px) rotate(-135deg)}
 .info-head h2{font-weight:900;font-size:1.6rem;line-height:1.15}
 .info-head p{font:400 .8rem/1.5 var(--sans)}
 .info-head a{color:inherit;text-underline-offset:3px}
@@ -229,7 +237,7 @@ body{
   .stops-wrap::before{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){
-  .tile,.fold,.fold-inner,.right>*{transition:none!important}
+  .tile,.fold,.fold-inner,.right>*,.chev{transition:none!important}
 }
 </style>
 </head>
@@ -258,20 +266,26 @@ body{
 
 <main id="bus-tiles" class="tiles" aria-label="校車路線"></main>
 
-<section aria-labelledby="info-title">
-  <div class="info-head">
-    <h2 id="info-title">班次資訊</h2>
-    <p><span class="seg">星期一至五上課日 ·</span> <span class="seg">資料來源：<a href="https://sgnweb.nccu.edu.tw/campusbus/" target="_blank" rel="noopener">政大校園公車動態</a></span></p>
+<section class="sect collapsed" aria-labelledby="info-title">
+  <div class="info-head sect-head" role="button" tabindex="0" aria-expanded="false" aria-controls="info-body">
+    <div>
+      <h2 id="info-title">班次資訊</h2>
+      <p><span class="seg">星期一至五上課日 ·</span> <span class="seg">資料來源：<a href="https://sgnweb.nccu.edu.tw/campusbus/" target="_blank" rel="noopener">政大校園公車動態</a></span></p>
+    </div>
+    <span class="chev" aria-hidden="true"></span>
   </div>
-  <div id="info-tiles" class="tiles"></div>
+  <div class="fold" id="info-body"><div class="fold-inner"><div id="info-tiles" class="tiles"></div></div></div>
 </section>
 
-<section aria-labelledby="ride-title">
-  <div class="info-head">
-    <h2 id="ride-title">乘車資訊</h2>
-    <p>資料來源：總務處事務組</p>
+<section class="sect collapsed" aria-labelledby="ride-title">
+  <div class="info-head sect-head" role="button" tabindex="0" aria-expanded="false" aria-controls="ride-body">
+    <div>
+      <h2 id="ride-title">乘車資訊</h2>
+      <p>資料來源：總務處事務組</p>
+    </div>
+    <span class="chev" aria-hidden="true"></span>
   </div>
-  <dl id="ride" class="ride"></dl>
+  <div class="fold" id="ride-body"><div class="fold-inner"><dl id="ride" class="ride"></dl></div></div>
 </section>
 
 <footer class="footer">
@@ -542,6 +556,13 @@ const RIDE = [
 ];
 document.getElementById('ride').innerHTML = RIDE.map(r =>
   `<div class="info-row${r.key ? ' key' : ''}"><dt>${r.k}</dt><dd>${r.html()}</dd></div>`).join('');
+
+document.querySelectorAll('.sect-head').forEach(h => {
+  const sect = h.closest('.sect');
+  const toggle = () => { const open = sect.classList.toggle('collapsed') === false; h.setAttribute('aria-expanded', String(open)); };
+  h.addEventListener('click', e => { if (!e.target.closest('a')) toggle(); });
+  h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+});
 
 document.fonts && document.fonts.ready.then(() => {
   headW = 0; document.querySelectorAll('#bus-tiles .fit').forEach(el => el._fit = ''); fitHeadTimes();
